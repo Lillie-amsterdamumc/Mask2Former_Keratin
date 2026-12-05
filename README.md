@@ -284,44 +284,36 @@ EOF
 
 Put the slides (`.tif` / `.tiff`) **directly** inside one folder. Then:
 
-```bash
-export IMAGES_DIR=/path/to/new/slides
-export WEIGHTS=/path/to/model_final.pth          # or a weights-only file
-export OUTPUT_DIR=/path/to/predictions
+source "$BASE/activate_mask2former.sh"
+export OUTPUT_DIR=/path/to/prediction_output
 
-cd sbatches
-bash submit_inference.sh
-```
+python -u src/infer_mask2former_wsi.py \
+  --repo "$BASE/codes/Mask2Former" \
+  --images-dir /path/to/new/slides \
+  --weights Checkpoints/model_final.pth \
+  --output-dir "$OUTPUT_DIR"
 
-(`TRAIN_DIR=/path/to/training_output` can replace `WEIGHTS`: it then uses `model_final.pth`
-from that folder.) Follow it with `squeue -u $USER` and `tail -f slurm-<jobid>.out`.
+Replace the example input and output paths with your own. The script cuts each slide
+into overlapping 256 px patches at stride 128. It resizes patches to 512 px before
+prediction by default and treats near-white patches as background. Overlapping class
+scores are combined to produce one full-size label mask per slide.
 
-How it works: every slide is cut into overlapping 256 px patches (stride 128). The model is
-run on **all** patches, each enlarged to 512 px as in training. Class probabilities are averaged
-where patches overlap, and one full-size mask per slide is written.
+Outputs in OUTPUT_DIR
 
-Outputs in `OUTPUT_DIR`:
+predictions/<slide>-pred.tif     full-size label mask with class IDs
+overlays/<slide>-overlay.png     colour preview
+inference_summary.csv           predicted area per class, plus IoU and Dice when masks are provided
 
-```
-predictions/<slide>-pred.tif     label mask (value = class id), same size as the slide
-overlays/<slide>-overlay.png     small colour preview: look at it before trusting the result
-inference_summary.csv            predicted area per class for every slide (+ IoU / Dice with masks)
-```
+Option	Meaning
+--train-dir /path/to/training_output	Use a checkpoint from a training directory in place of --weights.
+--masks-dir /path/to/masks	Use matching ground-truth masks to calculate IoU and Dice.
+--overwrite	Replace existing predictions.
+--infer-size 256	Set the model input size to 256 px. The default is 512 px.
+--keep-blank	Run the model on near-white patches too.
+--classes "Background,Stroma,Keratin" --num-queries 100	Match the class order and query count used to train the checkpoint.
 
-Options:
 
-| Variable | Meaning |
-|---|---|
-| `MASKS_DIR=/path/to/masks` | ground-truth masks: IoU and Dice are computed |
-| `INFER_ARGS='--overwrite'` | redo slides that already have a prediction |
-| `INFER_ARGS='--infer-size 256'` | model input size (default 512); compare on a validation slide |
-| `INFER_ARGS='--skip-blank'` | do not run the model on near-white patches (faster, but pale tissue can turn into empty squares) |
-| `INFER_ARGS='--classes "A,B,C" --num-queries 100'` | must match the weights |
-| `MEM`, `TIME`, `CPUS` | Slurm resources (large slides may need `MEM=128G`) |
-
-Tip: try a folder with 2–3 slides first and inspect the overlays; then run everything.
-
----
+Tip: try a folder with two or three slides first and inspect the overlays.
 
 ## 8. Export GeoJSON for QuPath
 
