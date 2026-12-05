@@ -279,9 +279,6 @@ EOF
 ```
 
 ---
-
-## 7. Predict new slides
-
 ## 7. Predict new slides
 
 Put the `.tif` or `.tiff` slides directly inside one folder. From the root of
