@@ -282,6 +282,8 @@ EOF
 
 ## 7. Predict new slides
 
+## 7. Predict new slides
+
 Put the `.tif` or `.tiff` slides directly inside one folder. From the root of
 `Mask2Former_Keratin`, run the following inside a GPU allocation. Use the same
 `BASE` directory you set during installation.
