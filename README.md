@@ -282,8 +282,11 @@ EOF
 
 ## 7. Predict new slides
 
-Put the slides (`.tif` / `.tiff`) **directly** inside one folder. Then:
+Put the `.tif` or `.tiff` slides directly inside one folder. From the root of
+`Mask2Former_Keratin`, run the following inside a GPU allocation. Use the same
+`BASE` directory you set during installation.
 
+```bash
 source "$BASE/activate_mask2former.sh"
 export OUTPUT_DIR=/path/to/prediction_output
 
@@ -292,28 +295,35 @@ python -u src/infer_mask2former_wsi.py \
   --images-dir /path/to/new/slides \
   --weights Checkpoints/model_final.pth \
   --output-dir "$OUTPUT_DIR"
+```
 
 Replace the example input and output paths with your own. The script cuts each slide
 into overlapping 256 px patches at stride 128. It resizes patches to 512 px before
 prediction by default and treats near-white patches as background. Overlapping class
 scores are combined to produce one full-size label mask per slide.
 
-Outputs in OUTPUT_DIR
+Outputs in `OUTPUT_DIR`
 
+```text
 predictions/<slide>-pred.tif     full-size label mask with class IDs
 overlays/<slide>-overlay.png     colour preview
 inference_summary.csv           predicted area per class, plus IoU and Dice when masks are provided
+```
 
-Option	Meaning
---train-dir /path/to/training_output	Use a checkpoint from a training directory in place of --weights.
---masks-dir /path/to/masks	Use matching ground-truth masks to calculate IoU and Dice.
---overwrite	Replace existing predictions.
---infer-size 256	Set the model input size to 256 px. The default is 512 px.
---keep-blank	Run the model on near-white patches too.
---classes "Background,Stroma,Keratin" --num-queries 100	Match the class order and query count used to train the checkpoint.
-
+| Option | Meaning |
+| --- | --- |
+| `--train-dir /path/to/training_output` | Use a checkpoint from a training directory in place of `--weights`. |
+| `--masks-dir /path/to/masks` | Use matching ground-truth masks to calculate IoU and Dice. |
+| `--overwrite` | Replace existing predictions. |
+| `--infer-size 256` | Set the model input size to 256 px. The default is 512 px. |
+| `--keep-blank` | Run the model on near-white patches too. |
+| `--classes "Background,Stroma,Keratin" --num-queries 100` | Match the class order and query count used to train the checkpoint. |
 
 Tip: try a folder with two or three slides first and inspect the overlays.
+
+---
+
+
 
 ## 8. Export GeoJSON for QuPath
 
